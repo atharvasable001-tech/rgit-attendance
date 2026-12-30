@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>RGIT Attendance · SE-B</title>
+  <meta name="description" content="Personal offline-first attendance tracker for BE IT Semester 4 (SE-B), RGIT Mumbai University." />
+
+  <!-- Theme & PWA -->
+  <meta name="theme-color" content="#090C11" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <!-- iOS Safari Add to Home Screen -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Attendance" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- First-Time Setup Screen -->
+  <div id="onboarding-screen" class="onboarding hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="onboarding-inner">
+      <div class="onboarding-brand">
+        <img src="./icons/icon-180.png" alt="Attendance App Icon" class="onboarding-icon" width="72" height="72" />
+        <div>
+          <span class="eyebrow">RGIT · Mumbai University</span>
+          <h1 id="onboarding-title">BE IT Sem 4 (SE-B)</h1>
+          <p class="subtitle">2026–27 Even Semester · Offline &amp; private</p>
+        </div>
+      </div>
+
+      <form id="onboarding-form" class="setup-form" novalidate>
+        <section class="setup-card">
+          <div class="setup-label-row">
+            <label>Your Lab Batch</label>
+            <span class="hint-text">Sets Tue, Thu &amp; Fri labs</span>
+          </div>
+          <div class="segmented segmented-4" id="ob-batch-group" role="radiogroup" aria-label="Lab Batch">
+            <button type="button" class="seg-btn active" data-batch="B1">B1</button>
+            <button type="button" class="seg-btn" data-batch="B2">B2</button>
+            <button type="button" class="seg-btn" data-batch="B3">B3</button>
+            <button type="button" class="seg-btn" data-batch="B4">B4</button>
+          </div>
+        </section>
+
+        <section class="setup-card">
+          <div class="setup-label-row">
+            <label>Your Elective</label>
+            <span class="hint-text">Mon &amp; Fri 1:15 PM slot</span>
+          </div>
+          <div class="elective-grid" id="ob-elective-group" role="radiogroup" aria-label="Elective">
+            <button type="button" class="elective-option active" data-elective="FFB">
+              <span class="elective-code">FFB</span>
+              <span class="elective-name">Finance for Beginners</span>
+            </button>
+            <button type="button" class="elective-option" data-elective="IBasicS">
+              <span class="elective-code">IBasicS</span>
+              <span class="elective-name">Intro to Basic Statistics-II</span>
+            </button>
+            <button type="button" class="elective-option" data-elective="IBusS">
+              <span class="elective-code">IBusS</span>
+              <span class="elective-name">Intro to Business Statistics-II</span>
+            </button>
+            <button type="button" class="elective-option" data-elective="MS">
+              <span class="elective-code">MS</span>
+              <span class="elective-name">Management Skills</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="setup-card">
+          <div class="setup-label-row">
+            <label>Semester Dates</label>
+            <span class="hint-text">Editable anytime</span>
+          </div>
+          <div class="date-pair">
+            <div class="field">
+              <label for="ob-start">Start Date</label>
+              <input id="ob-start" type="date" required value="2027-01-04" />
+            </div>
+            <div class="field">
+              <label for="ob-end">End Date</label>
+              <input id="ob-end" type="date" required value="2027-05-07" />
+            </div>
+          </div>
+        </section>
+
+        <section class="setup-card">
+          <div class="setup-label-row">
+            <label for="ob-target">Target Attendance</label>
+            <span class="target-readout" id="ob-target-readout">75%</span>
+          </div>
+          <div class="target-controls">
+            <input id="ob-target" type="range" min="50" max="95" step="1" value="75" aria-label="Target attendance percentage" />
+            <div class="preset-row">
+              <button type="button" class="chip-btn" data-target="70">70%</button>
+              <button type="button" class="chip-btn active" data-target="75">75%</button>
+              <button type="button" class="chip-btn" data-target="80">80%</button>
+              <button type="button" class="chip-btn" data-target="85">85%</button>
+            </div>
+          </div>
+        </section>
+
+        <p class="form-error hidden" id="ob-error"></p>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Start Tracking</button>
+        <p class="onboarding-foot">Data stays 100% on your iPhone. You can export JSON backups in Settings.</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Top Sticky Header -->
+    <header class="app-header" id="app-header">
+      <div class="header-content">
+        <div class="header-left">
+          <h1 id="header-title">Today</h1>
+          <p id="header-subtitle" class="header-subtitle"></p>
+        </div>
+        <div class="header-right" id="header-right"></div>
+      </div>
+    </header>
+
+    <!-- Scrollable Main Content -->
+    <main class="main-content" id="main-content">
+      <!-- TODAY TAB -->
+      <section id="view-today" class="tab-view active" aria-label="Today"></section>
+
+      <!-- CALENDAR TAB -->
+      <section id="view-calendar" class="tab-view" aria-label="Calendar"></section>
+
+      <!-- DASHBOARD TAB -->
+      <section id="view-dashboard" class="tab-view" aria-label="Dashboard"></section>
+
+      <!-- SETTINGS TAB -->
+      <section id="view-settings" class="tab-view" aria-label="Settings"></section>
+    </main>
+
+    <!-- Bottom Tab Bar (iOS style) -->
+    <nav class="tab-bar" role="tablist" aria-label="Navigation">
+      <button type="button" class="tab-btn active" data-tab="today" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="3" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+          <path d="m9 16 2 2 4-4" />
+        </svg>
+        <span>Today</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="calendar" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="3" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+          <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" />
+        </svg>
+        <span>Calendar</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="dashboard" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3v18h18" />
+          <path d="M7 15v3M12 10v8M17 6v12" />
+        </svg>
+        <span>Dashboard</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Generic Bottom Sheet Modal Container -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" aria-hidden="true">
+    <div id="modal-sheet" class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="modal-title"></h2>
+        <button type="button" id="modal-close" class="icon-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modal-body" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for JSON Import -->
+  <input type="file" id="import-file-input" accept=".json,application/json" class="sr-only" />
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./data.js"></script>
+  <script src="./calc.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
